@@ -1,0 +1,59 @@
+version: sae_debug_v1
+source_run: experiment/outputs/sae_behavior_training/sae_train_pilot_20260908
+seed: 20260908
+device: cuda:0
+sample_count: 8
+sample_selection: two_shortest_prompts_per_a0_from_existing_55_behavior_training_records_no_gold_filter
+formal_test_access: false
+a0_reference: frozen_original_logged_answers_no_gold_substitution
+protocol_diagnostics:
+  scope: previous_discovery_only
+  candidates: [original_marker, original_prompt_first_line, one_line_instruction_first_line]
+  min_completion_rate: 0.9
+  min_extractable_rate: 0.8
+capacity:
+  main_prompt: unchanged_original_no_json_no_icl_marker_prompt
+  stop: unchanged_original_marker_eos_64
+  steps: 500
+  evaluate_every: 100
+  effective_batch: 8
+  microbatch: 4
+  arms:
+    - {name: fixed_T_lr1e4, type: direction, lr: 0.0001, c_multiplier: 2, preserve: 0, replay: false}
+    - {name: fixed_T_lr1e2, type: direction, lr: 0.01, c_multiplier: 2, preserve: 0, replay: false}
+    - {name: large_fixed_T, type: direction, lr: 0.01, c_multiplier: 8, preserve: 0, replay: false}
+    - {name: free_delta_T, type: free_delta, lr: 0.1, c_multiplier: 2, preserve: 0, replay: false}
+    - {name: large_SAE_T, type: sae, lr: 0.01, c_multiplier: 8, preserve: 0, replay: false}
+  conditional_extensions:
+    trigger: large_SAE_T_train_JSON_at_least_0.75
+    arms:
+      - {name: large_SAE_TP, type: sae, lr: 0.01, c_multiplier: 8, preserve: 1, replay: false}
+      - {name: large_SAE_full, type: sae, lr: 0.01, c_multiplier: 8, preserve: 1, replay: true}
+    note: diagnostic_only_not_formal_control_or_hyperparameter_selection
+  strength_probe_multipliers: [2, 6, 12, 24]
+determinism:
+  cublas_workspace_config: ':4096:8'
+  deterministic_algorithms: true
+  tf32: false
+  attention: eager
+gradient_followup:
+  reason: initial_target_encoder_first_token_gradient_nonzero_but_zero_after_original_R_warmup
+  scope: same_eight_training_questions_only_no_validation_or_test
+  arms:
+    - {name: small_SAE_T, type: sae, lr: 0.0001, c_multiplier: 2, preserve: 0, replay: false}
+    - {name: small_SAE_T_fast, type: sae, lr: 0.01, c_multiplier: 2, preserve: 0, replay: false}
+answer_followup:
+  reason: large_fixed_T_first_token_top1_100percent_but_outputs_answer_value_answer_with_near_zero_structure_loss
+  trigger: observed_illegal_answer_value_despite_near_zero_structure_loss
+  scope: same_eight_training_questions_no_new_test_access
+  arms:
+    - {name: large_fixed_TP, type: direction, lr: 0.01, c_multiplier: 8, preserve: 1, replay: false}
+    - {name: large_SAE_TP, type: sae, lr: 0.01, c_multiplier: 8, preserve: 1, replay: false}
+    - {name: large_fixed_Ta0, type: direction, lr: 0.01, c_multiplier: 8, preserve: 0, replay: false, answer_loss: 1}
+  final_constraint_followup:
+    trigger: large_SAE_TP_max_train_JSON_at_least_0.75
+    arm: {name: large_SAE_full, type: sae, lr: 0.01, c_multiplier: 8, preserve: 1, replay: true}
+validation_recheck:
+  source: previous_pilot_validation32_previously_exposed_not_confirmatory
+  checkpoint: final_step500_only_for_train_successful_methods
+  no_hyperparameter_selection: true

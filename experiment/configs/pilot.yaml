@@ -1,0 +1,42 @@
+seed: 42
+
+model:
+  # Locally cached on this machine; switch to google/gemma-2-2b-it when cached.
+  name: Qwen/Qwen3-4B
+  dtype: bfloat16
+  device: cuda:1
+  local_files_only: true
+  trust_remote_code: true
+  use_chat_template: true
+  chat_template_kwargs:
+    enable_thinking: false
+
+data:
+  dataset: local_mini_mcq
+  train_size: 4
+  validation_size: 2
+  test_size: 3
+  ood_size: 2
+
+generation:
+  do_sample: false
+  max_new_tokens: 32
+  batch_size: 16
+
+candidate_search:
+  layers: [auto_two_thirds]
+  top_k: 2
+  random_controls: 1
+  high_activation_controls: 1
+
+intervention:
+  modes: [zero, median, q75, q90]
+  apply_during_generation: true
+
+criteria:
+  min_json_gain: 0.10
+  max_accuracy_drop: 0.03
+
+statistics:
+  bootstrap_samples: 500
+  confidence_level: 0.95

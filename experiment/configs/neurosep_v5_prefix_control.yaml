@@ -1,0 +1,74 @@
+model:
+  name: google/gemma-2-2b
+  revision: c5ebcd40d208330abc697524c919956e692655cf
+  dtype: bfloat16
+  device: cuda:0
+  local_files_only: true
+  trust_remote_code: false
+  use_chat_template: false
+sae:
+  repo: google/gemma-scope-2b-pt-res
+  revision: fd571b47c1c64851e9b1989792367b9babb4af63
+  checkpoint: layer_12/width_16k/average_l0_82/params.npz
+  local_path: experiment/cache/sae/layer12_l0_82.npz
+  training_model: google/gemma-2-2b
+  layer: 12
+  hook: model.layers.12.output
+  width: 16384
+  activation: JumpReLU
+  normalization: folded_into_weights
+  decoder_convention: rows_features
+  subtract_decoder_bias_in_encoder: false
+  sha256: afae57c7fdfe6faace4b97d9fe9a184deb08bda8852a4c40b308cf6c72ed8384
+generation:
+  do_sample: false
+  max_new_tokens: 64
+  batch_size: 8
+  use_cache: true
+  forced_json: false
+protocol_version: answer_line_v2
+stop:
+  literal: '
+
+    '
+  native_eos: true
+  max_new_tokens: 64
+  scope: generated_text_only
+  per_sample: true
+  json_dependent_stopping: false
+  rule: first_nonempty_line
+determinism:
+  enabled: true
+  attention: eager
+  cublas_workspace_config: :4096:8
+  tf32: false
+seed: 42
+beta: 32.10532760620117
+target: 10760
+version: neurosep_v5_prefix_control
+source_v4: experiment/outputs/neurosep_v4_data_scale/v4_20260908
+direction_path: experiment/outputs/neurosep_v4_data_scale/v4_20260908/n1024/weights_step4000.pt
+direction_sha256: 64ff4f27713d1b779ea9eecbdeba67ea38cc2926945ae0c0a13ad49383cc5937
+prefix: '{"answer":"'
+prefix_implementation: forced fixed token prefix through normal autoregressive generation
+  and KV cache
+prefix_counts_toward_64: true
+conditions:
+  N:
+    prefix: false
+    direction: false
+  S:
+    prefix: false
+    direction: true
+  P:
+    prefix: true
+    direction: false
+  PS:
+    prefix: true
+    direction: true
+bootstrap:
+  seed: 42
+  repeats: 2000
+repeat_first_n: 8
+training_updates: 0
+formal_test_accessed: false

@@ -1,0 +1,10 @@
+-r experiment/requirements.txt
+safetensors
+accelerate
+sentencepiece
+scikit-learn
+scipy
+matplotlib
+requests
+huggingface_hub
+langdetect

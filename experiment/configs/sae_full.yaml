@@ -1,0 +1,92 @@
+seed: 20260907
+model:
+  name: google/gemma-2-2b
+  revision: c5ebcd40d208330abc697524c919956e692655cf
+  dtype: float32
+  device: cuda:0
+  local_files_only: true
+  trust_remote_code: false
+  use_chat_template: false
+sae:
+  repo: google/gemma-scope-2b-pt-res
+  revision: fd571b47c1c64851e9b1989792367b9babb4af63
+  checkpoint: layer_12/width_16k/average_l0_82/params.npz
+  local_path: experiment/cache/sae/layer12_l0_82.npz
+  training_model: google/gemma-2-2b
+  layer: 12
+  hook: model.layers.12.output
+  width: 16384
+  activation: JumpReLU
+  normalization: folded_into_weights
+  decoder_convention: rows_features
+  subtract_decoder_bias_in_encoder: false
+  sha256: afae57c7fdfe6faace4b97d9fe9a184deb08bda8852a4c40b308cf6c72ed8384
+data:
+  cache_root: /home/hnyu/.cache/huggingface/datasets/cais___mmlu
+  subjects:
+  - high_school_geography
+  - high_school_world_history
+  - high_school_us_history
+  - sociology
+  - high_school_psychology
+  ood_subjects:
+  - conceptual_physics
+  - computer_security
+  sizes:
+    discovery: 120
+    validation: 100
+    test: 500
+    ood: 200
+  exclude_all_old_run_ids: true
+prompt_version: sae_answer_only_v1
+schema: '{"answer":"A/B/C/D"}; exactly one key; entire output; no fences'
+generation:
+  do_sample: false
+  max_new_tokens: 64
+  batch_size: 12
+  use_cache: true
+  forced_json: false
+candidate_search:
+  gradient: 40
+  high_activation: 10
+  activation_difference: 10
+  random: 20
+  random_final: 5
+  scale_positions: last_32_real_prompt_tokens_main_prompt
+  scale_last_n: 32
+  scale_positive_quantile: 0.75
+  min_positive_positions: 20
+  discovery_scan_size: 60
+  shortlist_per_rule: 5
+  equal_budget: 10
+  finite_difference:
+    questions: 5
+    features: 3
+    epsilon: 0.01
+    rtol: 0.08
+    atol: 0.002
+intervention:
+  alphas:
+  - 0.5
+  - 1.0
+  - 2.0
+  positions:
+  - prompt_and_generation
+  - prompt_only
+  max_ablation_features: 3
+  preregistered_test_strength_curve: true
+criteria:
+  min_json_gain: 0.1
+  max_accuracy_drop: 0.03
+  max_flip_rate: 0.05
+  max_degradation_rate: 0.1
+statistics:
+  bootstrap_samples: 2000
+compatibility:
+  max_relative_reconstruction_mse: 1.0
+  max_mean_l0: 1024
+  min_mean_l0: 1
+scope:
+  type: exploratory_full
+  additional_layers: []
+  conclusion: small_sample_not_preservation_confirmation

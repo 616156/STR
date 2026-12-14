@@ -1,0 +1,47 @@
+seed: 42
+
+model:
+  name: Qwen/Qwen3-4B
+  dtype: bfloat16
+  device: cuda:1
+  local_files_only: true
+  trust_remote_code: true
+  use_chat_template: true
+  chat_template_kwargs:
+    enable_thinking: false
+
+data:
+  dataset: mmlu
+  hf_dataset: cais/mmlu
+  subject: high_school_geography
+  ood_subject: conceptual_physics
+  hf_mirror: https://hf-mirror.com
+  local_files_only: false
+  prefer_local_cache: true
+  train_size: 16
+  validation_size: 6
+  test_size: 30
+  ood_size: 20
+
+generation:
+  do_sample: false
+  max_new_tokens: 32
+  batch_size: 16
+
+candidate_search:
+  layers: [auto_two_thirds]
+  top_k: 3
+  random_controls: 2
+  high_activation_controls: 1
+
+intervention:
+  modes: [zero, median, q75, q90]
+  apply_during_generation: true
+
+criteria:
+  min_json_gain: 0.10
+  max_accuracy_drop: 0.03
+
+statistics:
+  bootstrap_samples: 500
+  confidence_level: 0.95

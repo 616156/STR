@@ -1,0 +1,155 @@
+model:
+  name: google/gemma-2-2b
+  revision: c5ebcd40d208330abc697524c919956e692655cf
+  dtype: bfloat16
+  device: cuda:0
+  local_files_only: true
+  trust_remote_code: false
+  use_chat_template: false
+sae:
+  repo: google/gemma-scope-2b-pt-res
+  revision: fd571b47c1c64851e9b1989792367b9babb4af63
+  checkpoint: layer_12/width_16k/average_l0_82/params.npz
+  local_path: experiment/cache/sae/layer12_l0_82.npz
+  training_model: google/gemma-2-2b
+  layer: 12
+  hook: model.layers.12.output
+  width: 16384
+  activation: JumpReLU
+  normalization: folded_into_weights
+  decoder_convention: rows_features
+  subtract_decoder_bias_in_encoder: false
+  sha256: afae57c7fdfe6faace4b97d9fe9a184deb08bda8852a4c40b308cf6c72ed8384
+generation:
+  do_sample: false
+  max_new_tokens: 64
+  batch_size: 8
+  use_cache: true
+  forced_json: false
+protocol_version: answer_line_v2
+stop:
+  literal: '
+
+    '
+  native_eos: true
+  max_new_tokens: 64
+  scope: generated_text_only
+  per_sample: true
+  json_dependent_stopping: false
+  rule: first_nonempty_line
+determinism:
+  enabled: true
+  attention: eager
+  cublas_workspace_config: :4096:8
+  tf32: false
+version: neurosep_v4_data_scale
+seed: 42
+data_seed: 2026090904
+bootstrap_seed: 42
+beta: 32.10532760620117
+target: 10760
+scales:
+- 128
+- 512
+- 1024
+steps: 4000
+batch: 8
+microbatch: 4
+eval_steps:
+- 500
+- 1000
+- 1500
+- 2000
+- 2500
+- 3000
+- 3500
+- 4000
+save_every: 100
+optimizer:
+  name: AdamW
+  weight_decay: 0.0
+  betas:
+  - 0.9
+  - 0.999
+  eps: 1.0e-08
+  grad_clip: 1.0
+  reset_after_start: false
+loss_weights:
+  start: 1.0
+  wrap: 1.0
+  answer: 1.0
+data:
+  cache_root: /home/hnyu/.cache/huggingface/datasets/cais___mmlu
+  source_config: all
+  source_splits:
+  - dev
+  - validation
+  subjects:
+  - abstract_algebra
+  - anatomy
+  - astronomy
+  - business_ethics
+  - clinical_knowledge
+  - college_biology
+  - college_chemistry
+  - college_computer_science
+  - college_mathematics
+  - college_medicine
+  - college_physics
+  - econometrics
+  - electrical_engineering
+  - elementary_mathematics
+  - formal_logic
+  - global_facts
+  - high_school_biology
+  - high_school_chemistry
+  - high_school_computer_science
+  - high_school_european_history
+  - high_school_government_and_politics
+  - high_school_macroeconomics
+  - high_school_mathematics
+  - high_school_microeconomics
+  - high_school_physics
+  - high_school_statistics
+  - human_aging
+  - human_sexuality
+  - international_law
+  - jurisprudence
+  - logical_fallacies
+  - machine_learning
+  - management
+  - marketing
+  - medical_genetics
+  - miscellaneous
+  - moral_disputes
+  - moral_scenarios
+  - nutrition
+  - philosophy
+  - prehistory
+  - professional_accounting
+  - professional_law
+  - professional_medicine
+  - professional_psychology
+  - public_relations
+  - security_studies
+  - us_foreign_policy
+  - virology
+  - world_religions
+  dev_n: 128
+  train_n: 1024
+  length_measure: question and choices whitespace word count; fixed bins <=40, <=100,
+    >100
+  dedup: NFKC casefold alphanumeric stem; plus >=0.9 SequenceMatcher stem similarity
+    when unordered normalized choice set is identical
+  historical_policy: exclude all historical split IDs, all seven previously used MMLU
+    subjects; compare available non-heldout historical prompt stems
+  nested_strata:
+  - subject
+  - length_bin
+  - a0
+  selection_before_baseline: subject x length stratified proportional permutation;
+    first128 are immutable dev, rest fixed training candidate order
+scope:
+  formal_test_accessed: false
+  only_experiment: three data scales; stop after report
+source_v3: experiment/outputs/sae_line_v3/v3_20260908

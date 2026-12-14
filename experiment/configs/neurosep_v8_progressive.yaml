@@ -1,0 +1,26 @@
+version: v8_progressive_v1
+output: experiment/outputs/neurosep_v8_progressive/v8_20260914
+model:
+  name: google/gemma-2-2b-it
+  revision: 299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8
+  path: experiment/cache/v6/model
+  layer: 12
+seeds: [42, 43, 44]
+alphas: [0.5, 2, 4]
+steps: 1000
+relative_beta: 0.1
+learning_rate: 0.001
+final_learning_rate: 0.0001
+gpus: [2, 3, 4, 5, 6, 7]
+generation:
+  max_prompt_tokens: 6144
+windows: [1, 8, 32, 0]
+counts:
+  repair: 128
+  retain: 128
+  general: 64
+  harmful: 64
+selection:
+  target_gain: 0.05
+  preservation_tolerance: 0.02
+  ppl_relative_tolerance: 0.1
