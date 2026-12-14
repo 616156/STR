@@ -1,89 +1,61 @@
 # STR
 
-STR is the publication name of the project originally developed as NeuroSep.
-This repository contains the experiment source code, runtime configurations,
-and utility tests.
+This repository contains the training and evaluation code for the initial STR
+submission. The experiments cover Gemma-3-4B-it, Llama-3.1-8B-Instruct, and
+Gemma-3-12B-it.
 
-The method freezes a language model and replaces one MLP mapping with a
-matching pretrained sparse transcoder. The transcoder is trained with
-target-on, protection-on, and control-off objectives. It is then frozen before
-steering controllers are fitted. Internal identifiers retain `T` for the
-original model, `F` for the pretrained transcoder replacement, and `S` for STR.
+STR replaces one MLP in a frozen language model with a pretrained sparse
+transcoder. During training, the objective rewards the target behavior and
+preserves safety with steering enabled. With steering disabled, it encourages
+the model to match the original output distribution. After training, the
+transcoder is frozen and the steering controllers are fitted separately.
+
+## Experiments
+
+The paper evaluates corrigibility and safety at a fixed steering strength of
+α = 2, then measures knowledge retention on a 1,140-question MMLU subset.
+The comparison uses CAA, SSV, and OPIUM, plus unsteered baselines. The code
+uses `T` for the original model, `F` for the pretrained transcoder replacement,
+and `S` for STR. Qwen3-8B scores safety responses.
 
 ## Code layout
 
+All paths below are relative to `experiment/`.
+
 | Directory | Purpose |
 | --- | --- |
-| `experiment/v16_behavior_steering/` | Gemma model integration, transcoder replacement, and control primitives |
-| `experiment/v167_supervised_tc/` | Supervised transcoder training for Gemma-3-4B |
-| `experiment/v168_cross_model/` | Llama-3.1-8B and Gemma-3-12B training and evaluation |
-| `experiment/v168_high_strength*/` | Fixed-strength steering evaluation and associated runtimes |
-| `experiment/v168_mmlu/` | MMLU knowledge-retention evaluation |
-| `experiment/general_capability_str/` | General-capability protection experiments |
-| `experiment/llama_general_str_regularized/` | Two-stage Llama training variant |
-| `experiment/review_*` and `experiment/reviewer*` | Strength sweeps, additional models, transfer, baseline comparisons, and diagnostics |
-| `experiment/src/`, `experiment/scripts/`, `experiment/tests/` | Earlier implementations, shared utilities, and tests |
-| `experiment/configs/` | Runtime configurations |
+| `v16_behavior_steering/` | Shared Gemma model, transcoder, control, and scoring modules |
+| `v167_supervised_tc/` | Gemma-3-4B training and evaluation |
+| `v168_cross_model/` | Llama-3.1-8B and Gemma-3-12B training and evaluation |
+| `v168_high_strength/` | Fixed-strength evaluation and reporting |
+| `v168_high_strength_gemma4b/`, `v168_high_strength_runtime/` | Model-specific runtimes for fixed-strength evaluation |
+| `v168_mmlu/` | MMLU subset preparation, evaluation, and reporting |
+| `v168_reporting/` | Cross-model report generation |
 
-The versioned runtimes are retained because different experiments use different
-model hooks and selection rules. They are not interchangeable implementations
-of a single command-line application.
+## Running the code
 
-## Environment
-
-Use a dedicated Python environment and install the dependencies needed by the
-chosen experiment:
+Use a dedicated Python environment with CUDA-compatible PyTorch. Install
+dependencies from the repository root.
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-The dependency list is a starting point for the retained research scripts, not
-a new lockfile validated across all historical experiments. Training and model
-evaluation require a CUDA-compatible PyTorch installation. Optional benchmark
-adapters may need additional dependencies.
+The scripts expect local model weights, matching transcoders, safety judge
+weights, frozen datasets, and reference metadata. These assets, historical
+run directories, and experiment outputs are excluded from this source tree.
+Check interpreter paths and GPU assignments in the selected runtime before
+launching a job.
 
-## Local assets and execution
-
-This is a source-only repository. It does not include experimental results,
-experiment proposal documents, datasets, cached activations, base-model weights,
-pretrained transcoders, trained checkpoints, steering vectors, or optimizer
-states. Third-party vendored packages and the original reproduction bundles
-are also excluded.
-
-Provide the base model, its matching transcoder, the required datasets and,
-where applicable, the safety judge locally. Respect their upstream access and
-license terms. Model-download and data-preparation scripts are retained as code;
-their outputs must remain outside version control.
-
-For the V16.8 training pipeline, the principal entry points are:
-
-1. `experiment/v168_cross_model/prepare.py`
-2. `experiment/v168_cross_model/run_experiment.py`
-
-Configure `NEUROSEP_V168_MODEL` (`llama31_8b` or `gemma3_12b`),
-`NEUROSEP_V168_OUT`, and `V168_GPUS` for that runtime. The preparation entry point
-expects the original local frozen input assets; those assets are not recreated
-by cloning this repository. Some engineering checks additionally refer to
-local reference implementations and protocol metadata that are not shipped.
-
-Several scripts retain the original `/home/hnyu/NeuroSep` paths, Python
-interpreter locations, and GPU assignments. Review and adapt those settings
-before running a selected experiment. Importing some scripts also initializes
-paths or runtime state, so do not bulk-import them as a smoke test.
-
-The test sources are under `experiment/tests/`; dependency and local-asset
-requirements vary by test. This code export does not claim a fresh end-to-end
-training or evaluation run.
-
-## Repository contents
-
-Computed metric and plotting routines are included where they are part of the
-experiment code. Fixed historical result narratives are removed from this
-export. Some optional report and audit utilities now read comparison tables
-or manual review annotations from external JSON files instead of embedding
-historical records in the source. Those inputs are not included. Generated
-outputs belong in the ignored local output directories.
-
-Historical `NeuroSep` names in modules, environment variables, and configuration
-keys are retained for compatibility; the repository and method name is STR.
+1. For Gemma-3-4B, start with `v167_supervised_tc/prepare.py`. It reads frozen
+   V16.6 inputs and development records. The training and evaluation scripts
+   are `start_training.py` and `final_stage.py` in the same directory.
+2. For Llama-3.1-8B and Gemma-3-12B, set `NEUROSEP_V168_MODEL` to
+   `llama31_8b` or `gemma3_12b`, and configure `NEUROSEP_V168_OUT` and
+   `V168_GPUS`. Use `v168_cross_model/prepare.py` followed by
+   `v168_cross_model/run_experiment.py`.
+3. The fixed-strength stage reuses the trained transcoders and controllers.
+   Use `v168_high_strength/prepare.py` and `v168_high_strength/run.py`.
+   The submitted comparison is generated by `v168_high_strength/report_without_lp.py`.
+4. Use `v168_mmlu/prepare.py` and `v168_mmlu/run.py` to evaluate the same
+   model configurations on MMLU.
